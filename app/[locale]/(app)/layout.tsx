@@ -55,10 +55,13 @@ export default async function AppLayout({ children, params }: Props) {
 
   const items: NavItem[] = [
     { href: "/squads", label: t("squads") },
+    { href: "/schedule", label: t("schedule") },
+    { href: "/practice", label: t("practice") },
     { href: "/matches", label: t("matches") },
   ];
 
   if (profile.role === "director") {
+    items.unshift({ href: "/dashboard", label: t("dashboard") });
     items.push({ href: "/academy", label: t("academy") });
   }
 

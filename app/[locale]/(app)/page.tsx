@@ -6,8 +6,8 @@ type Props = {
 };
 
 /**
- * Each role lands on its home: a player on their squad, everyone else on the
- * squads list, which is the academy overview until the dashboard exists.
+ * Each role lands on its home: the director on the academy dashboard, a player on
+ * their own profile, a coach on the squads list.
  */
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
@@ -26,15 +26,19 @@ export default async function HomePage({ params }: Props) {
     .eq("id", user.id)
     .single();
 
+  if (profile?.role === "director") {
+    return redirect({ href: "/dashboard", locale });
+  }
+
   if (profile?.role === "player") {
-    const { data: squad } = await supabase
-      .from("squads")
+    const { data: player } = await supabase
+      .from("players")
       .select("id")
-      .limit(1)
+      .eq("user_id", user.id)
       .maybeSingle();
 
-    if (squad) {
-      return redirect({ href: `/squads/${squad.id}`, locale });
+    if (player) {
+      return redirect({ href: `/players/${player.id}`, locale });
     }
   }
 
