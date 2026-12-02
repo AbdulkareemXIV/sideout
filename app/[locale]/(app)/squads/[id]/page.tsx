@@ -189,11 +189,14 @@ export default async function SquadPage({ params, searchParams }: Props) {
               <li key={player.id} className="rounded-lg border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-col">
-                    <span className="font-medium">
+                    <Link
+                      href={`/players/${player.id}`}
+                      className="font-medium underline-offset-4 hover:underline"
+                    >
                       {player.jersey_number !== null
                         ? `${player.jersey_number} · ${player.full_name}`
                         : player.full_name}
-                    </span>
+                    </Link>
                     <span className="text-sm text-muted-foreground">
                       {t(`positions.${player.primary_position}`)} ·{" "}
                       {t(`hands.${player.dominant_hand}`)}

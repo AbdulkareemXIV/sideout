@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/page-header";
-import { redirect } from "@/lib/i18n/navigation";
+import { buttonVariants } from "@/components/ui/button";
+import { Link, redirect } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 import { AcademyForm } from "./academy-form";
@@ -49,8 +50,26 @@ export default async function AcademyPage({ params }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("title")} description={t("subtitle")} />
-
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/academy/courts"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t("courts")}
+            </Link>
+            <Link
+              href="/academy/rubric"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {t("rubric")}
+            </Link>
+          </div>
+        }
+      />
       <AcademyForm
         defaults={{
           name: academy.name,

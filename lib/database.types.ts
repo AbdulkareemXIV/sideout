@@ -51,6 +51,99 @@ export type Database = {
         };
         Relationships: [];
       };
+      announcements: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          pinned: boolean;
+          squad_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          pinned?: boolean;
+          squad_id?: string | null;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          pinned?: boolean;
+          squad_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "announcements_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "announcements_squad_id_fkey";
+            columns: ["squad_id"];
+            isOneToOne: false;
+            referencedRelation: "squads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      attendance: {
+        Row: {
+          event_id: string;
+          id: string;
+          player_id: string;
+          recorded_at: string;
+          recorded_by: string;
+          status: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          event_id: string;
+          id?: string;
+          player_id: string;
+          recorded_at?: string;
+          recorded_by: string;
+          status: string;
+        };
+        Update: {
+          event_id?: string;
+          id?: string;
+          player_id?: string;
+          recorded_at?: string;
+          recorded_by?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "attendance_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendance_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "attendance_recorded_by_fkey";
+            columns: ["recorded_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       coach_assignments: {
         Row: {
           coach_id: string;
@@ -81,6 +174,142 @@ export type Database = {
           },
           {
             foreignKeyName: "coach_assignments_squad_id_fkey";
+            columns: ["squad_id"];
+            isOneToOne: false;
+            referencedRelation: "squads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      courts: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+        };
+        Relationships: [];
+      };
+      drills: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          description: string;
+          duration_min: number;
+          equipment: string;
+          id: string;
+          level: string;
+          media_url: string | null;
+          min_players: number;
+          name: string;
+          skill_focus: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          description?: string;
+          duration_min: number;
+          equipment?: string;
+          id?: string;
+          level: string;
+          media_url?: string | null;
+          min_players?: number;
+          name: string;
+          skill_focus: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          description?: string;
+          duration_min?: number;
+          equipment?: string;
+          id?: string;
+          level?: string;
+          media_url?: string | null;
+          min_players?: number;
+          name?: string;
+          skill_focus?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drills_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      events: {
+        Row: {
+          court_id: string | null;
+          created_at: string;
+          created_by: string;
+          ends_at: string;
+          id: string;
+          practice_plan_id: string | null;
+          squad_id: string;
+          starts_at: string;
+          type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          court_id?: string | null;
+          created_at?: string;
+          created_by: string;
+          ends_at: string;
+          id?: string;
+          practice_plan_id?: string | null;
+          squad_id: string;
+          starts_at: string;
+          type: string;
+        };
+        Update: {
+          court_id?: string | null;
+          created_at?: string;
+          created_by?: string;
+          ends_at?: string;
+          id?: string;
+          practice_plan_id?: string | null;
+          squad_id?: string;
+          starts_at?: string;
+          type?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "events_court_id_fkey";
+            columns: ["court_id"];
+            isOneToOne: false;
+            referencedRelation: "courts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "events_practice_plan_fk";
+            columns: ["practice_plan_id", "squad_id"];
+            isOneToOne: false;
+            referencedRelation: "practice_plans";
+            referencedColumns: ["id", "squad_id"];
+          },
+          {
+            foreignKeyName: "events_squad_id_fkey";
             columns: ["squad_id"];
             isOneToOne: false;
             referencedRelation: "squads";
@@ -239,6 +468,7 @@ export type Database = {
           created_at: string;
           created_by: string;
           ended_at: string | null;
+          event_id: string | null;
           first_serve: string;
           id: string;
           lineup_id: string;
@@ -255,6 +485,7 @@ export type Database = {
           created_at?: string;
           created_by: string;
           ended_at?: string | null;
+          event_id?: string | null;
           first_serve?: string;
           id?: string;
           lineup_id: string;
@@ -270,6 +501,7 @@ export type Database = {
           created_at?: string;
           created_by?: string;
           ended_at?: string | null;
+          event_id?: string | null;
           first_serve?: string;
           id?: string;
           lineup_id?: string;
@@ -287,6 +519,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "matches_event_fk";
+            columns: ["event_id", "squad_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id", "squad_id"];
           },
           {
             foreignKeyName: "matches_lineup_id_fkey";
@@ -314,6 +553,49 @@ export type Database = {
             columns: ["squad_id"];
             isOneToOne: false;
             referencedRelation: "squads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      notes: {
+        Row: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          player_id: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          author_id: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          player_id: string;
+          visibility?: string;
+        };
+        Update: {
+          author_id?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          player_id?: string;
+          visibility?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "notes_author_id_fkey";
+            columns: ["author_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "notes_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
             referencedColumns: ["id"];
           },
         ];
@@ -366,6 +648,92 @@ export type Database = {
           },
         ];
       };
+      practice_plan_items: {
+        Row: {
+          block: string;
+          created_at: string;
+          drill_id: string;
+          duration_min: number;
+          id: string;
+          plan_id: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          block: string;
+          created_at?: string;
+          drill_id: string;
+          duration_min: number;
+          id?: string;
+          plan_id: string;
+          sort_order?: number;
+        };
+        Update: {
+          block?: string;
+          created_at?: string;
+          drill_id?: string;
+          duration_min?: number;
+          id?: string;
+          plan_id?: string;
+          sort_order?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "practice_plan_items_drill_id_fkey";
+            columns: ["drill_id"];
+            isOneToOne: false;
+            referencedRelation: "drills";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_plan_items_plan_id_fkey";
+            columns: ["plan_id"];
+            isOneToOne: false;
+            referencedRelation: "practice_plans";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      practice_plans: {
+        Row: {
+          created_at: string;
+          created_by: string;
+          id: string;
+          name: string;
+          squad_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          created_by: string;
+          id?: string;
+          name: string;
+          squad_id: string;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string;
+          id?: string;
+          name?: string;
+          squad_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "practice_plans_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "practice_plans_squad_id_fkey";
+            columns: ["squad_id"];
+            isOneToOne: false;
+            referencedRelation: "squads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -394,6 +762,108 @@ export type Database = {
           preferred_language?: string;
           role?: Database["public"]["Enums"]["user_role"];
           username?: string;
+        };
+        Relationships: [];
+      };
+      rating_sessions: {
+        Row: {
+          coach_id: string;
+          created_at: string;
+          id: string;
+          player_id: string;
+          rated_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          coach_id: string;
+          created_at?: string;
+          id?: string;
+          player_id: string;
+          rated_on?: string;
+        };
+        Update: {
+          coach_id?: string;
+          created_at?: string;
+          id?: string;
+          player_id?: string;
+          rated_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "rating_sessions_coach_id_fkey";
+            columns: ["coach_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "rating_sessions_player_id_fkey";
+            columns: ["player_id"];
+            isOneToOne: false;
+            referencedRelation: "players";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      ratings: {
+        Row: {
+          category_id: string;
+          score: number;
+          session_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          category_id: string;
+          score: number;
+          session_id: string;
+        };
+        Update: {
+          category_id?: string;
+          score?: number;
+          session_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ratings_category_id_fkey";
+            columns: ["category_id"];
+            isOneToOne: false;
+            referencedRelation: "rubric_categories";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ratings_session_id_fkey";
+            columns: ["session_id"];
+            isOneToOne: false;
+            referencedRelation: "rating_sessions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rubric_categories: {
+        Row: {
+          created_at: string;
+          description: string;
+          id: string;
+          level_descriptions: NonNullable<Json>;
+          name: string;
+          sort_order: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          level_descriptions?: NonNullable<Json>;
+          name: string;
+          sort_order?: number;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          id?: string;
+          level_descriptions?: NonNullable<Json>;
+          name?: string;
+          sort_order?: number;
         };
         Relationships: [];
       };
@@ -474,6 +944,8 @@ export type Database = {
       coaches_player: { Args: { target_player_id: string }; Returns: boolean };
       coaches_player_profile: { Args: { target_profile_id: string }; Returns: boolean };
       coaches_squad: { Args: { target_squad_id: string }; Returns: boolean };
+      manages_event: { Args: { target_event_id: string }; Returns: boolean };
+      manages_plan: { Args: { target_plan_id: string }; Returns: boolean };
       move_player: {
         Args: { target_player_id: string; target_squad_id: string };
         Returns: undefined;
