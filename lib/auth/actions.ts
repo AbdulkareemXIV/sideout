@@ -3,18 +3,16 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { signedInUserId } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 const signInPath = (locale: string) => `/${locale}/sign-in`;
 
 /** The sign-in page is closed to anyone already signed in. */
 export async function redirectIfSignedIn(locale: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const userId = await signedInUserId();
 
-  if (user) {
+  if (userId) {
     redirect(`/${locale}`);
   }
 }
