@@ -43,6 +43,7 @@ export function Scoreboard({
   score,
   sets,
   setsWon,
+  setNumber,
   rotation,
   bench,
   starters,
@@ -74,6 +75,7 @@ export function Scoreboard({
   score: { us: number; them: number };
   sets: { us: number; them: number }[];
   setsWon: { us: number; them: number };
+  setNumber: number;
   rotation: number;
   finished: boolean;
   canUndo: boolean;
@@ -150,7 +152,7 @@ export function Scoreboard({
       <div className="rounded-xl border bg-card p-4">
         <div className="flex items-baseline justify-between gap-4">
           <span className="text-sm text-muted-foreground">
-            {t("set")} {sets.length + 1} · {t("rotation")} {rotation + 1}
+            {t("set")} {setNumber} · {t("rotation")} {rotation + 1}
           </span>
           <span className="text-sm font-medium">
             {serving === "us" ? t("weServe") : t("theyServe")}

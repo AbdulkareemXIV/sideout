@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  boardScore,
+  boardSetNumber,
   matchState,
   pointFor,
   setsToWin,
@@ -10,6 +12,7 @@ import {
   type MatchEvent,
   type MatchEventInput,
 } from "@/features/match/engine";
+
 
 const config: MatchConfig = { bestOf: 3, setPoints: 25, firstServe: "us" };
 
@@ -85,6 +88,22 @@ describe("scoring a match", () => {
 
     const more = matchState(log(...set, ...set, ourPoint), config);
     expect(more.score).toEqual({ us: 0, them: 0 });
+  });
+
+  it("keeps the last set on the board once the match is over", () => {
+    const set = Array.from({ length: 25 }, () => ourPoint);
+    const state = matchState(log(...set, ...set), config);
+
+    expect(state.score).toEqual({ us: 0, them: 0 });
+    expect(boardScore(state)).toEqual({ us: 25, them: 0 });
+    expect(boardSetNumber(state)).toBe(2);
+  });
+
+  it("shows the set in progress while the match is live", () => {
+    const state = matchState(log(ourPoint), config);
+
+    expect(boardScore(state)).toEqual({ us: 1, them: 0 });
+    expect(boardSetNumber(state)).toBe(1);
   });
 
   it("rotates the team that wins the serve back, and not the serving team", () => {

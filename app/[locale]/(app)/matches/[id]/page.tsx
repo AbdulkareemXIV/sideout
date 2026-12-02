@@ -4,6 +4,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { rotations, type Arrangement, type Position } from "@/features/lineups/engine";
 import {
+  boardScore,
+  boardSetNumber,
   canUndo,
   matchState,
   type MatchEvent,
@@ -179,7 +181,8 @@ export default async function MatchPage({
         matchId={match.id}
         onCourt={onCourt}
         serving={state.serving}
-        score={state.score}
+        score={boardScore(state)}
+        setNumber={boardSetNumber(state)}
         finished={state.finished}
         sets={state.sets}
         setsWon={state.setsWon}

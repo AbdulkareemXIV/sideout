@@ -325,6 +325,20 @@ export function matchState(
     .reduce((state, entry) => apply(state, entry.event, config), initial(config));
 }
 
+/**
+ * The score to put on the board. A finished match has no set in progress, so the
+ * board keeps the last set instead of the zeroed counter.
+ */
+export function boardScore(state: MatchState): SetScore {
+  const last = state.sets[state.sets.length - 1];
+  return state.finished && last ? last : state.score;
+}
+
+/** The set on the board: the one in progress, or the last one played. */
+export function boardSetNumber(state: MatchState): number {
+  return state.finished ? state.sets.length : state.sets.length + 1;
+}
+
 /** The events a coach can take back; opening the log is not one of them. */
 const UNDOABLE = new Set<string>(["stat", "opponent_point", "timeout", "substitution"]);
 
