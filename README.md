@@ -17,18 +17,19 @@ development.
 ## Tech stack
 
 Next.js (App Router) with TypeScript, Supabase (Postgres, Auth and row-level
-security), Tailwind CSS and shadcn/ui, next-intl, Zod and Vitest. Recharts
-draws the dashboard charts.
+security), Tailwind CSS and shadcn/ui, next-intl, Zod and Vitest, on Vercel.
+Recharts draws the dashboard charts.
 
 ## Status
 
 Modules 1 to 7 of the spec are built: accounts and squads, lineups and match
 scoring, player development, the drill library and practice attendance, the
 schedule with courts and announcements, and the director dashboard. The hosted
-project has every migration applied and the demo academy seeded.
+project has every migration applied and the demo academy seeded, and the site runs
+on Vercel, redeploying from `main`.
 
-Still open: the site is not deployed, the Arabic copy has not had a native
-review, and the dashboard shows the whole season rather than a chosen range.
+Still open: the Arabic copy has not had a native review, and the dashboard shows
+the whole season rather than a chosen range.
 
 ## How the app is built
 
@@ -74,7 +75,9 @@ review, and the dashboard shows the whole season rather than a chosen range.
 
 ## Live demo
 
-Not deployed yet. The link is added here when the site goes live.
+<https://sideout-beige.vercel.app> — Vercel deploys `main` on every push, and the
+site talks to the hosted Supabase project. Sign in with one of the demo accounts
+below.
 
 ## Prerequisites
 
