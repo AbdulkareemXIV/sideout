@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
 import { PageHeader } from "@/components/page-header";
 import { rotations, type Arrangement, type Position } from "@/features/lineups/engine";
@@ -11,6 +10,7 @@ import {
   type MatchEventInput,
 } from "@/features/match/engine";
 import { opponentLabel } from "@/features/match/opponent";
+import { Link } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 import { Scoreboard, type OnCourtPlayer } from "./scoreboard";
@@ -22,17 +22,26 @@ export default async function MatchPage({
 }) {
   const { id } = await params;
   const t = await getTranslations("Matches");
+  const format = await getFormatter();
   const supabase = await createClient();
 
   const { data: match } = await supabase
     .from("matches")
     .select(
-      "id, squad_id, lineup_id, opponent_lineup_id, opponent_name, best_of, set_points, first_serve, status",
+      "id, squad_id, lineup_id, opponent_lineup_id, opponent_name, best_of, set_points, first_serve, status, event_id",
     )
     .eq("id", id)
     .maybeSingle();
 
   if (!match) notFound();
+
+  const { data: slot } = match.event_id
+    ? await supabase
+        .from("events")
+        .select("id, starts_at, ends_at, courts (name)")
+        .eq("id", match.event_id)
+        .maybeSingle()
+    : { data: null };
 
   const { data: lineups } = await supabase
     .from("lineups")
@@ -129,6 +138,21 @@ export default async function MatchPage({
       ? { id: ours.libero_id, label: label(ours.libero_id) }
       : null;
 
+  const slotLabel = slot
+    ? [
+        format.dateTime(new Date(slot.starts_at), {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        slot.courts?.name ?? "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
@@ -138,6 +162,18 @@ export default async function MatchPage({
         })}`}
         back={{ href: "/matches", label: t("back") }}
       />
+
+      {slot ? (
+        <p className="-mt-4 text-sm text-muted-foreground">
+          {t("scheduledSlot")}{" "}
+          <Link
+            href={`/schedule/${slot.id}/edit`}
+            className="text-primary hover:underline"
+          >
+            {slotLabel}
+          </Link>
+        </p>
+      ) : null}
 
       <Scoreboard
         matchId={match.id}

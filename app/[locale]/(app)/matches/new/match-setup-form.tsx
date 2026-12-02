@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { startMatch, type MatchActionResult } from "@/features/match/actions";
@@ -9,27 +9,43 @@ import { startMatch, type MatchActionResult } from "@/features/match/actions";
 export type LineupOption = {
   id: string;
   name: string;
+  squadId: string;
   squadName: string;
+};
+
+export type FixtureOption = {
+  id: string;
+  squadId: string;
+  startsAt: string;
+  courtName: string | null;
 };
 
 const START_ERRORS: Record<
   NonNullable<MatchActionResult["error"]>,
-  "startFailed" | "startForbidden" | "startInvalid" | "startNotReady"
+  | "startFailed"
+  | "startForbidden"
+  | "startInvalid"
+  | "startNotReady"
+  | "startEventTaken"
 > = {
   forbidden: "startForbidden",
   invalidInput: "startInvalid",
   notReady: "startNotReady",
+  eventTaken: "startEventTaken",
   failed: "startFailed",
 };
 
 export function MatchSetupForm({
   locale,
   lineups,
+  fixtures,
 }: {
   locale: string;
   lineups: LineupOption[];
+  fixtures: FixtureOption[];
 }) {
   const t = useTranslations("Matches");
+  const format = useFormatter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [ourLineup, setOurLineup] = useState(lineups[0]?.id ?? "");
@@ -38,6 +54,7 @@ export function MatchSetupForm({
   );
   const [opponentLineup, setOpponentLineup] = useState(lineups[1]?.id ?? "");
   const [opponentName, setOpponentName] = useState("");
+  const [eventChoice, setEventChoice] = useState<string | null>(null);
   const [bestOf, setBestOf] = useState<3 | 5>(3);
   const [setPoints, setSetPoints] = useState(25);
   const [firstServe, setFirstServe] = useState<"us" | "them">("us");
@@ -46,6 +63,31 @@ export function MatchSetupForm({
   const sameLineup = !outside && ourLineup === opponentLineup;
   const missingName = outside && opponentName.trim() === "";
   const missingOpponent = !outside && !opponentLineup;
+
+  const squadId = lineups.find((lineup) => lineup.id === ourLineup)?.squadId;
+  const squadFixtures = fixtures.filter(
+    (fixture) => fixture.squadId === squadId,
+  );
+
+  // One fixture for this squad is the obvious choice; anything else waits for the coach.
+  const chosen =
+    eventChoice === null
+      ? (squadFixtures.length === 1 ? squadFixtures[0]!.id : "")
+      : squadFixtures.some((fixture) => fixture.id === eventChoice)
+        ? eventChoice
+        : "";
+
+  const fixtureLabel = (fixture: FixtureOption) => {
+    const slot = format.dateTime(new Date(fixture.startsAt), {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    return fixture.courtName ? `${slot} · ${fixture.courtName}` : slot;
+  };
 
   function submit() {
     setError(null);
@@ -56,6 +98,7 @@ export function MatchSetupForm({
         ...(outside
           ? { opponentName: opponentName.trim() }
           : { opponentLineupId: opponentLineup }),
+        ...(chosen ? { eventId: chosen } : {}),
         bestOf,
         setPoints,
         firstServe,
@@ -88,6 +131,24 @@ export function MatchSetupForm({
           ))}
         </select>
       </label>
+
+      {squadFixtures.length > 0 ? (
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">{t("scheduledMatch")}</span>
+          <select
+            className="h-9 rounded-lg border bg-background px-2"
+            value={chosen}
+            onChange={(event) => setEventChoice(event.target.value)}
+          >
+            <option value="">{t("noScheduledMatch")}</option>
+            {squadFixtures.map((fixture) => (
+              <option key={fixture.id} value={fixture.id}>
+                {fixtureLabel(fixture)}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-1.5 text-sm font-medium">{t("opponent")}</legend>

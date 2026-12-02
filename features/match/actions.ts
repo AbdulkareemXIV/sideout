@@ -23,8 +23,23 @@ function failureCode(error: { code?: string }): "forbidden" | "notReady" | "fail
 }
 
 export type MatchActionResult = {
-  error: "forbidden" | "invalidInput" | "notReady" | "failed" | null;
+  error:
+    | "forbidden"
+    | "invalidInput"
+    | "notReady"
+    | "eventTaken"
+    | "failed"
+    | null;
 };
+
+/** A fixture another match already reports is a duplicate key; a refused one is a permission problem. */
+function startFailureCode(
+  error: { code?: string },
+): MatchActionResult["error"] {
+  if (error.code === "23505") return "eventTaken";
+  if (error.code === "23503") return "forbidden";
+  return failureCode(error);
+}
 
 const startSchema = z
   .object({
@@ -32,6 +47,7 @@ const startSchema = z
     lineupId: z.uuid(),
     opponentLineupId: z.uuid().optional(),
     opponentName: z.string().trim().min(1).max(80).optional(),
+    eventId: z.uuid().optional(),
     bestOf: z.union([z.literal(3), z.literal(5)]),
     setPoints: z.number().int().min(5).max(30),
     firstServe: z.enum(["us", "them"]),
@@ -48,7 +64,8 @@ export async function startMatch(input: unknown): Promise<MatchActionResult & { 
   const parsed = startSchema.safeParse(input);
   if (!parsed.success) return { error: "invalidInput" };
 
-  const { locale, lineupId, opponentLineupId, opponentName } = parsed.data;
+  const { locale, lineupId, opponentLineupId, opponentName, eventId } =
+    parsed.data;
   if (opponentLineupId === lineupId) return { error: "invalidInput" };
 
   const supabase = await createClient();
@@ -70,6 +87,28 @@ export async function startMatch(input: unknown): Promise<MatchActionResult & { 
     : undefined;
   if (opponentLineupId && !theirs) return { error: "forbidden" };
 
+  if (eventId) {
+    const { data: event } = await supabase
+      .from("events")
+      .select("id, squad_id, type")
+      .eq("id", eventId)
+      .maybeSingle();
+
+    // The policies hide other squads' events, so a missing row is someone else's.
+    if (!event) return { error: "forbidden" };
+    if (event.squad_id !== ours.squad_id || event.type !== "match") {
+      return { error: "invalidInput" };
+    }
+
+    const { data: linked } = await supabase
+      .from("matches")
+      .select("id")
+      .eq("event_id", eventId)
+      .maybeSingle();
+
+    if (linked) return { error: "eventTaken" };
+  }
+
   const { data: match, error } = await supabase
     .from("matches")
     .insert({
@@ -78,6 +117,7 @@ export async function startMatch(input: unknown): Promise<MatchActionResult & { 
       opponent_squad_id: theirs?.squad_id ?? null,
       opponent_lineup_id: theirs?.id ?? null,
       opponent_name: theirs ? null : opponentName,
+      event_id: eventId ?? null,
       best_of: parsed.data.bestOf,
       set_points: parsed.data.setPoints,
       first_serve: parsed.data.firstServe,
@@ -89,7 +129,7 @@ export async function startMatch(input: unknown): Promise<MatchActionResult & { 
   if (error || !match) {
     if (error) console.error("startMatch: the match could not be created", error);
 
-    return { error: failureCode(error ?? {}) };
+    return { error: startFailureCode(error ?? {}) };
   }
 
   const { error: eventError } = await supabase.from("match_events").insert({

@@ -18,14 +18,18 @@ import { redirect } from "next/navigation";
 import { startMatch } from "@/features/match/actions";
 
 type Failure = { code: string; message: string };
+type EventRow = { id: string; squad_id: string; type: string };
 
 const ourLineup = crypto.randomUUID();
 const opponentLineup = crypto.randomUUID();
+const fixtureId = crypto.randomUUID();
 
 const lineups = [
   { id: ourLineup, squad_id: "s1" },
   { id: opponentLineup, squad_id: "s1" },
 ];
+
+const fixture: EventRow = { id: fixtureId, squad_id: "s1", type: "match" };
 
 const input = {
   locale: "en",
@@ -40,9 +44,13 @@ const input = {
 function fakeClient({
   matchError = null,
   eventError = null,
+  event = fixture as EventRow | null,
+  linked = null as { id: string } | null,
 }: {
   matchError?: Failure | null;
   eventError?: Failure | null;
+  event?: EventRow | null;
+  linked?: { id: string } | null;
 } = {}) {
   return {
     auth: { getUser: async () => ({ data: { user: { id: "coach" } } }) },
@@ -53,8 +61,23 @@ function fakeClient({
         };
       }
 
+      if (table === "events") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: event, error: null }),
+            }),
+          }),
+        };
+      }
+
       if (table === "matches") {
         return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: linked, error: null }),
+            }),
+          }),
           insert: () => ({
             select: () => ({
               single: async () => ({
@@ -131,9 +154,16 @@ describe("starting a match", () => {
     await expect(startMatch(input)).rejects.toThrow("redirect:/en/matches/m1");
     expect(redirect).toHaveBeenCalledWith("/en/matches/m1");
   });
+});
 
 /** A client that keeps every row the action writes. */
-function capturingClient() {
+function capturingClient({
+  event = fixture as EventRow | null,
+  linked = null as { id: string } | null,
+}: {
+  event?: EventRow | null;
+  linked?: { id: string } | null;
+} = {}) {
   const written: { table: string; row: Record<string, unknown> }[] = [];
 
   return {
@@ -152,8 +182,23 @@ function capturingClient() {
           };
         }
 
+        if (table === "events") {
+          return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: event, error: null }),
+              }),
+            }),
+          };
+        }
+
         if (table === "matches") {
           return {
+            select: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: linked, error: null }),
+              }),
+            }),
             insert: (row: Record<string, unknown>) => {
               written.push({ table, row });
 
@@ -249,4 +294,83 @@ describe("picking the opponent", () => {
     ).resolves.toEqual({ error: "invalidInput" });
   });
 });
+
+describe("linking a scheduled fixture", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  const withFixture = { ...input, eventId: fixtureId };
+
+  it("leaves the link empty when no fixture is chosen", async () => {
+    const { client, written } = capturingClient();
+    setup.mockResolvedValueOnce(client);
+
+    await expect(startMatch(input)).rejects.toThrow("redirect:/en/matches/m1");
+
+    expect(written[0]?.row).toHaveProperty("event_id", null);
+  });
+
+  it("stores the chosen fixture on the match", async () => {
+    const { client, written } = capturingClient();
+    setup.mockResolvedValueOnce(client);
+
+    await expect(startMatch(withFixture)).rejects.toThrow("redirect:/en/matches/m1");
+
+    expect(written[0]?.row).toMatchObject({
+      event_id: fixtureId,
+      squad_id: "s1",
+    });
+  });
+
+  it("refuses a fixture id that is not a uuid", async () => {
+    await expect(
+      startMatch({ ...input, eventId: "next-saturday" }),
+    ).resolves.toEqual({ error: "invalidInput" });
+    expect(setup).not.toHaveBeenCalled();
+  });
+
+  it("refuses a fixture the coach cannot read", async () => {
+    setup.mockResolvedValueOnce(fakeClient({ event: null }));
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "forbidden" });
+  });
+
+  it("refuses a practice event", async () => {
+    setup.mockResolvedValueOnce(
+      fakeClient({ event: { ...fixture, type: "practice" } }),
+    );
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "invalidInput" });
+  });
+
+  it("refuses another squad's fixture", async () => {
+    setup.mockResolvedValueOnce(
+      fakeClient({ event: { ...fixture, squad_id: "s2" } }),
+    );
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "invalidInput" });
+  });
+
+  it("refuses a fixture that already has a match", async () => {
+    setup.mockResolvedValueOnce(fakeClient({ linked: { id: "m0" } }));
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "eventTaken" });
+  });
+
+  it("reports a fixture taken between the check and the insert", async () => {
+    setup.mockResolvedValueOnce(
+      fakeClient({ matchError: { code: "23505", message: "duplicate key value" } }),
+    );
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "eventTaken" });
+  });
+
+  it("reports a fixture the database refuses as forbidden", async () => {
+    setup.mockResolvedValueOnce(
+      fakeClient({ matchError: { code: "23503", message: "foreign key violation" } }),
+    );
+
+    await expect(startMatch(withFixture)).resolves.toEqual({ error: "forbidden" });
+  });
 });
