@@ -43,8 +43,3 @@ export const movePlayerSchema = z.object({
   playerId: z.uuid(),
   squadId: z.uuid(),
 });
-
-export type SquadInput = z.infer<typeof squadSchema>;
-export type PlayerInput = z.infer<typeof playerSchema>;
-export type CoachAssignmentInput = z.infer<typeof coachAssignmentSchema>;
-export type MovePlayerInput = z.infer<typeof movePlayerSchema>;

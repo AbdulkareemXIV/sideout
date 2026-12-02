@@ -9,5 +9,3 @@ export const academySchema = z
   .refine((value) => value.seasonEnd > value.seasonStart, {
     path: ["seasonEnd"],
   });
-
-export type AcademyInput = z.infer<typeof academySchema>;

@@ -20,10 +20,6 @@ export function rowOf(position: Position): Row {
   return FRONT_ROW.includes(position) ? "front" : "back";
 }
 
-export function isFrontRow(position: Position): boolean {
-  return rowOf(position) === "front";
-}
-
 /** Clockwise, as the team rotates after winning the serve back. */
 const NEXT_POSITION: Record<Position, Position> = {
   1: 6,

@@ -34,8 +34,3 @@ export const createPlayerAccountSchema = z.object({
 export const resetPasswordSchema = z.object({
   profileId: z.uuid(),
 });
-
-export type CreateCoachAccountInput = z.infer<typeof createCoachAccountSchema>;
-export type CreatePlayerAccountInput = z.infer<typeof createPlayerAccountSchema>;
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
