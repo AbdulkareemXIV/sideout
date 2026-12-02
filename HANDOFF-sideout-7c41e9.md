@@ -86,9 +86,9 @@ Not verified: the pages in a browser. The user tests the UI himself; **browser a
 
 ## 5) Next steps
 
-- [ ] One-time manual hosted push (the user's step, so the SQL is read once): `npx supabase link --project-ref edkiuuttlmyvcwukeqxk` then `npx supabase db push` — applies `20261201000000`, `20261202000000`, `20261203000000`, `20261204000000`, `20261205000000`.
-- [ ] Add the repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` (optionally the `SUPABASE_PROJECT_ID` variable) so `.github/workflows/migrations.yml` can run.
-- [ ] Deployment + README live link.
+- [x] Hosted push done on 2026-12-02: all five migrations applied to `edkiuuttlmyvcwukeqxk`, `db push --dry-run` reports "Remote database is up to date". The repository secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD` are set, so `.github/workflows/migrations.yml` runs from here on.
+- [x] Hosted database seeded with the demo academy (4 squads, 50 players, 10 drills, 24 past practices, 10 finished matches, 150 ratings). Logins: `director`, `omar.u16`, `layla.u18`, `noura.u16`.
+- [ ] Deployment + README live link (host not chosen yet; the user picks it).
 - [ ] Native review of the Arabic copy before launch.
 - [ ] Optional: a season date-range filter on the dashboard (today it shows everything logged, per the agreed default).
 
@@ -121,4 +121,4 @@ Not verified: the pages in a browser. The user tests the UI himself; **browser a
 - **Migrations are pushed to hosted Supabase by the user**, not by the agent.
 
 ---
-**First thing the new chat should do:** read this file, run `npm test` to confirm it is still green (362 tests), then take the remaining work: deployment, hosted migration push and the Arabic review.
+**First thing the new chat should do:** read this file, run `npm test` to confirm it is still green (369 tests), then take the remaining work: deployment and the Arabic review.
