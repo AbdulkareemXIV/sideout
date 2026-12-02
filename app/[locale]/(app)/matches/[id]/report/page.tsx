@@ -1,11 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 
+import { HorizontalBars } from "@/components/horizontal-bars";
 import { PageHeader } from "@/components/page-header";
-import { matchState, type MatchEvent, type MatchEventInput } from "@/features/match/engine";
+import { playerMetrics } from "@/features/analytics/metrics";
+import {
+  matchState,
+  type MatchEvent,
+  type MatchEventInput,
+} from "@/features/match/engine";
 import { opponentLabel } from "@/features/match/opponent";
-import { statLabel } from "@/features/match/stat-labels";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function MatchReportPage({
@@ -15,6 +20,7 @@ export default async function MatchReportPage({
 }) {
   const { locale, id } = await params;
   const t = await getTranslations("Matches");
+  const format = await getFormatter();
   const supabase = await createClient();
 
   const { data: match } = await supabase
@@ -46,13 +52,13 @@ export default async function MatchReportPage({
       name: match.opponent_name,
     }) ?? t("opponent");
 
-  const { data: rows } = await supabase
+  const { data: eventRows } = await supabase
     .from("match_events")
     .select("id, payload")
     .eq("match_id", match.id)
     .order("seq");
 
-  const events: MatchEvent[] = (rows ?? []).map((row) => ({
+  const events: MatchEvent[] = (eventRows ?? []).map((row) => ({
     id: row.id,
     event: row.payload as MatchEventInput,
   }));
@@ -82,21 +88,52 @@ export default async function MatchReportPage({
       : t("unknownPlayer");
   };
 
-  const totals = Object.entries(state.totals).map(([playerId, counts]) => ({
-    label: label(playerId),
-    stats: Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)),
-  }));
+  // Everything here is read back from the log, so the report shows exactly what
+  // the engine replays, not a second count kept somewhere else.
+  const rows = Object.entries(state.totals)
+    .map(([playerId, counts]) => ({
+      playerId,
+      label: label(playerId),
+      digs: counts["dig.in"] ?? 0,
+      metrics: playerMetrics(counts),
+    }))
+    .sort(
+      (a, b) =>
+        b.metrics.points - a.metrics.points || a.label.localeCompare(b.label),
+    );
 
-  const teamTotals = Object.entries(
+  const team = playerMetrics(
     Object.values(state.totals).reduce<Record<string, number>>((acc, counts) => {
       for (const [stat, count] of Object.entries(counts)) {
         acc[stat] = (acc[stat] ?? 0) + count;
       }
       return acc;
     }, {}),
-  ).sort(([a], [b]) => a.localeCompare(b));
+  );
+
+  const percent = (value: number | null) =>
+    value === null
+      ? "—"
+      : format.number(value, { style: "percent", maximumFractionDigits: 0 });
+  const efficiency = (value: number | null) =>
+    value === null
+      ? "—"
+      : format.number(value, {
+          minimumFractionDigits: 3,
+          maximumFractionDigits: 3,
+        });
+  const average = (value: number | null) =>
+    value === null
+      ? "—"
+      : format.number(value, {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  const points = (value: number) =>
+    format.number(value, { maximumFractionDigits: 1 });
 
   const won = state.setsWon.us > state.setsWon.them;
+  const scored = rows.some((row) => row.metrics.points > 0);
 
   return (
     <div className="flex flex-col gap-8">
@@ -114,12 +151,129 @@ export default async function MatchReportPage({
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">{t("teamTotals")}</h2>
-        {teamTotals.length === 0 ? (
+        {rows.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noStats")}</p>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {teamTotals.map(([stat, count]) => `${statLabel(stat, t)} ${count}`).join(" · ")}
-          </p>
+          <>
+            <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <Stat label={t("points")} value={points(team.points)} />
+              <Stat label={t("kills")} value={format.number(team.kills)} />
+              <Stat label={t("errors")} value={format.number(team.attackErrors)} />
+              <Stat
+                label={t("hittingEfficiency")}
+                value={efficiency(team.hittingEfficiency)}
+              />
+              <Stat label={t("acePercent")} value={percent(team.acePercentage)} />
+              <Stat
+                label={t("receptionAverage")}
+                value={average(team.receptionAverage)}
+              />
+            </dl>
+            <p className="text-xs text-muted-foreground">
+              {t("percentagesNote")}
+            </p>
+          </>
+        )}
+      </section>
+
+      {scored ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg font-semibold">{t("pointsByPlayer")}</h2>
+            <p className="text-sm text-muted-foreground">{t("pointsNote")}</p>
+          </div>
+          <HorizontalBars
+            rows={rows.map((row) => ({
+              label: row.label,
+              value: row.metrics.points,
+              display: points(row.metrics.points),
+            }))}
+            labelWidth={170}
+            summary={rows
+              .map((row) => `${row.label}: ${points(row.metrics.points)}`)
+              .join(", ")}
+          />
+        </section>
+      ) : null}
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">{t("playerTotals")}</h2>
+        {rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("noStats")}</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <caption className="sr-only">{t("playerTotals")}</caption>
+              <thead>
+                <tr className="text-muted-foreground">
+                  <th scope="col" className="pb-2 text-start font-medium">
+                    {t("player")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("points")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("kills")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("errors")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("attempts")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("hittingEfficiency")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("acePercent")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("reception")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("receptionAverage")}
+                  </th>
+                  <th scope="col" className="pb-2 text-end font-medium">
+                    {t("digs")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.playerId} className="border-t tabular-nums">
+                    <th scope="row" className="py-2 text-start font-normal">
+                      {row.label}
+                    </th>
+                    <td className="py-2 text-end font-medium">
+                      {points(row.metrics.points)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {format.number(row.metrics.kills)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {format.number(row.metrics.attackErrors)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {format.number(row.metrics.attackAttempts)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {efficiency(row.metrics.hittingEfficiency)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {percent(row.metrics.acePercentage)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {format.number(row.metrics.receptionAttempts)}
+                    </td>
+                    <td className="py-2 text-end">
+                      {average(row.metrics.receptionAverage)}
+                    </td>
+                    <td className="py-2 text-end">{format.number(row.digs)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -137,26 +291,6 @@ export default async function MatchReportPage({
                 <span className="font-medium">
                   {set.us} – {set.them}
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">{t("playerTotals")}</h2>
-        {totals.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("noStats")}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {totals.map((row) => (
-              <li key={row.label} className="rounded-xl border bg-card p-4">
-                <p className="font-medium">{row.label}</p>
-                <p className="text-sm text-muted-foreground">
-                  {row.stats
-                    .map(([stat, count]) => `${statLabel(stat, t)} ${count}`)
-                    .join(" · ")}
-                </p>
               </li>
             ))}
           </ul>
@@ -184,6 +318,17 @@ export default async function MatchReportPage({
       >
         {t("backToLive")}
       </Link>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border bg-card p-4">
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="font-heading text-2xl font-semibold tabular-nums">
+        {value}
+      </dd>
     </div>
   );
 }

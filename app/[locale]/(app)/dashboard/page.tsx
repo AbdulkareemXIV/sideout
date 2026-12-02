@@ -1,9 +1,11 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { HorizontalBars, type BarRow } from "@/components/horizontal-bars";
 import { PageHeader } from "@/components/page-header";
 import { AttendanceTrend } from "@/features/dashboard/attendance-trend";
 import { loadDashboard } from "@/features/dashboard/data";
 import { MIN_ATTENDANCE_SESSIONS } from "@/features/dashboard/metrics";
+import { SeasonAttendance, type SeasonPoint } from "@/features/dashboard/season-attendance";
 import { Link, redirect } from "@/lib/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -58,6 +60,29 @@ export default async function DashboardPage({ params }: Props) {
 
   const hasSquads = data.squads.length > 0;
 
+  const seasonPoints: SeasonPoint[] = data.totals.trend.map((point) => ({
+    label: month(point.key),
+    rate: point.rate,
+  }));
+  const seasonFirst = data.totals.trend[0];
+  const seasonLast = data.totals.trend[data.totals.trend.length - 1];
+
+  // The academy's change per category, weighted by the players behind each squad.
+  const categoryRows: BarRow[] = data.categories.flatMap((category) => {
+    const rows = data.categoryChanges.filter(
+      (row) => row.categoryId === category.id,
+    );
+    const players = rows.reduce((total, row) => total + row.players, 0);
+
+    if (players === 0) return [];
+
+    const average =
+      rows.reduce((total, row) => total + row.average * row.players, 0) /
+      players;
+
+    return [{ label: category.name, value: average, display: change(average) }];
+  });
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title={t("title")} description={t("subtitle")} />
@@ -89,6 +114,26 @@ export default async function DashboardPage({ params }: Props) {
           />
         </dl>
       </section>
+
+      {seasonFirst && seasonLast && seasonPoints.length > 1 ? (
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl font-semibold">{t("attendanceHeading")}</h2>
+            <p className="text-sm text-muted-foreground">
+              {t("attendanceNote")}
+            </p>
+          </div>
+          <SeasonAttendance
+            points={seasonPoints}
+            summary={t("trendSummary", {
+              from: month(seasonFirst.key),
+              to: month(seasonLast.key),
+              first: percent(seasonFirst.rate),
+              last: percent(seasonLast.rate),
+            })}
+          />
+        </section>
+      ) : null}
 
       {!hasSquads ? (
         <div className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
@@ -229,6 +274,16 @@ export default async function DashboardPage({ params }: Props) {
                 {t("byCategoryNote")}
               </p>
             </div>
+            {categoryRows.length > 0 ? (
+              <HorizontalBars
+                rows={categoryRows}
+                signed
+                labelWidth={150}
+                summary={categoryRows
+                  .map((row) => `${row.label} ${row.display}`)
+                  .join(", ")}
+              />
+            ) : null}
             {data.categories.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {t("noCategories")}

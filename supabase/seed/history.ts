@@ -35,10 +35,6 @@ export type SeedMatchLog = {
   state: MatchState;
 };
 
-const TARGETS = {
-  serve: { ace: "ace", error: "error" },
-} as const;
-
 /** Non-scoring stats, so the profiles and the report have something to show. */
 const FILLERS: readonly { action: StatAction; result: StatResult }[] = [
   { action: "reception", result: "rated3" },
@@ -93,34 +89,94 @@ function check(plan: SeedMatchPlan): void {
   }
 }
 
-/** The rally that scores the planned point for the planned side. */
+/**
+ * The rally that scores the planned point for the planned side. Every branch ends
+ * with the point going the planned way, so the set scores stay as planned.
+ */
 function rallyEvent(
   winner: Team,
   state: MatchState,
   rally: number,
+  random: () => number,
 ): MatchEventInput {
   const court = state.court.us;
+  const frontRow = [court[1], court[2], court[3]].filter(
+    (player): player is string => Boolean(player),
+  );
+  const hitter = frontRow[rally % frontRow.length] ?? court[0]!;
+
+  if (winner === "us") {
+    // Serving, only an ace can end the rally for us; receiving, a kill or a block.
+    if (state.serving === "us") {
+      return {
+        type: "stat",
+        team: "us",
+        playerId: court[0]!,
+        action: "serve",
+        result: "ace",
+      };
+    }
+
+    return random() < 0.18
+      ? {
+          type: "stat",
+          team: "us",
+          playerId: hitter,
+          action: "block",
+          result: "solo",
+        }
+      : {
+          type: "stat",
+          team: "us",
+          playerId: hitter,
+          action: "attack",
+          result: "kill",
+        };
+  }
+
+  // They take the rally: our serve or attack error, a blocked attack, or a clean
+  // point. Each of them hands them the point, so the planned score still holds.
+  const roll = random();
 
   if (state.serving === "us") {
+    return roll < 0.15
+      ? {
+          type: "stat",
+          team: "us",
+          playerId: court[0]!,
+          action: "serve",
+          result: "error",
+        }
+      : roll < 0.42
+        ? {
+            type: "stat",
+            team: "us",
+            playerId: hitter,
+            action: "attack",
+            result: "error",
+          }
+        : { type: "opponent_point" };
+  }
+
+  if (roll < 0.28) {
     return {
       type: "stat",
       team: "us",
-      playerId: court[0]!,
-      action: "serve",
-      result: winner === "us" ? TARGETS.serve.ace : TARGETS.serve.error,
+      playerId: hitter,
+      action: "attack",
+      result: "error",
     };
   }
 
-  if (winner === "them") return { type: "opponent_point" };
-
-  // Our point while receiving: a kill from the front row, which rotates us.
-  return {
-    type: "stat",
-    team: "us",
-    playerId: court[1 + (rally % 3)]!,
-    action: "attack",
-    result: "kill",
-  };
+  return roll < 0.38
+    ? {
+        type: "stat",
+        team: "us",
+        playerId: hitter,
+        action: "attack",
+        result: "blocked",
+      }
+    : { type: "opponent_point" };
 }
 
 function filler(state: MatchState, random: () => number): MatchEventInput {
@@ -211,7 +267,7 @@ export function buildMatchLog(plan: SeedMatchPlan): SeedMatchLog {
               ? "us"
               : "them";
 
-      append(rallyEvent(winner, state, rally));
+      append(rallyEvent(winner, state, rally, random));
       state = matchState(events, config);
       rally += 1;
     }

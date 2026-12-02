@@ -1,6 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 
+import { HorizontalBars, type BarRow } from "@/components/horizontal-bars";
 import { PageHeader } from "@/components/page-header";
 import { playerMetrics } from "@/features/analytics/metrics";
 import {
@@ -45,6 +46,7 @@ export default async function PlayerProfilePage({ params }: Props) {
   const supabase = await createClient();
   const t = await getTranslations("Player");
   const tSquad = await getTranslations("Squad");
+  const tMatch = await getTranslations("Matches");
   const tDev = await getTranslations("Development");
   const common = await getTranslations("Common");
   const format = await getFormatter();
@@ -133,6 +135,18 @@ export default async function PlayerProfilePage({ params }: Props) {
     ]),
   );
 
+  // One row per match, shared by the charts below and the match history.
+  const matchRows = (matches ?? []).map((match) => ({
+    match,
+    metrics: playerMetrics(totalsByMatch.get(match.id) ?? {}),
+    opponent:
+      opponentLabel({
+        squadName: match.opponent_squads?.name,
+        lineupName: match.opponent_lineups?.name,
+        name: match.opponent_name,
+      }) ?? t("opponent"),
+  }));
+
   const season = playerMetrics(sumCounts(Array.from(totalsByMatch.values())));
   const setsPlayed = Array.from(setsByMatch.values()).reduce(
     (total, sets) => total + sets,
@@ -190,6 +204,30 @@ export default async function PlayerProfilePage({ params }: Props) {
     format.number(value, { maximumFractionDigits: 3 });
   const date = (value: string) =>
     format.dateTime(new Date(value), { dateStyle: "medium" });
+
+  const chartRows = (pick: (metrics: ReturnType<typeof playerMetrics>) => number | null): BarRow[] =>
+    matchRows.flatMap((row) => {
+      const value = pick(row.metrics);
+      return value === null
+        ? []
+        : [{ label: row.opponent, value, display: decimal(value) }];
+    });
+
+  const pointsByMatch: BarRow[] = matchRows.map((row) => ({
+    label: row.opponent,
+    value: row.metrics.points,
+    display: format.number(row.metrics.points, { maximumFractionDigits: 1 }),
+  }));
+  const efficiencyByMatch = chartRows((metrics) => metrics.hittingEfficiency);
+  const receptionByMatch = chartRows((metrics) => metrics.receptionAverage);
+
+  const statTotals: BarRow[] = [...statEntries]
+    .sort(([, a], [, b]) => b - a)
+    .map(([stat, count]) => ({
+      label: statLabel(stat, tMatch),
+      value: count,
+      display: format.number(count),
+    }));
 
   const details = [
     `${tSquad(`positions.${player.primary_position}`)}`,
@@ -402,7 +440,7 @@ export default async function PlayerProfilePage({ params }: Props) {
                   className="flex items-baseline justify-between gap-3 border-b pb-1"
                 >
                   <dt className="text-sm text-muted-foreground">
-                    {statLabel(stat, tSquad)}
+                    {statLabel(stat, tMatch)}
                   </dt>
                   <dd className="font-medium">{format.number(count)}</dd>
                 </div>
@@ -440,6 +478,69 @@ export default async function PlayerProfilePage({ params }: Props) {
             <p className="text-sm text-muted-foreground">
               {t("perSet", { sets: format.number(setsPlayed) })}
             </p>
+            {matchRows.length > 0 ? (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {statTotals.length > 0 ? (
+                  <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+                    <h3 className="font-medium">{t("statTotals")}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {t("statTotalsNote")}
+                    </p>
+                    <HorizontalBars
+                      rows={statTotals}
+                      labelWidth={160}
+                      summary={statTotals
+                        .map((row) => `${row.label}: ${row.display}`)
+                        .join(", ")}
+                    />
+                  </div>
+                ) : null}
+                <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+                  <h3 className="font-medium">{t("pointsByMatch")}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {t("pointsByMatchNote")}
+                  </p>
+                  <HorizontalBars
+                    rows={pointsByMatch}
+                    labelWidth={130}
+                    summary={pointsByMatch
+                      .map((row) => `${row.label}: ${row.display}`)
+                      .join(", ")}
+                  />
+                </div>
+                {efficiencyByMatch.length > 0 ? (
+                  <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+                    <h3 className="font-medium">{t("efficiencyByMatch")}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {t("efficiencyByMatchNote")}
+                    </p>
+                    <HorizontalBars
+                      rows={efficiencyByMatch}
+                      signed
+                      labelWidth={130}
+                      summary={efficiencyByMatch
+                        .map((row) => `${row.label}: ${row.display}`)
+                        .join(", ")}
+                    />
+                  </div>
+                ) : null}
+                {receptionByMatch.length > 0 ? (
+                  <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+                    <h3 className="font-medium">{t("receptionByMatch")}</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {t("receptionByMatchNote")}
+                    </p>
+                    <HorizontalBars
+                      rows={receptionByMatch}
+                      labelWidth={130}
+                      summary={receptionByMatch
+                        .map((row) => `${row.label}: ${row.display}`)
+                        .join(", ")}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </>
         )}
       </section>
@@ -450,15 +551,7 @@ export default async function PlayerProfilePage({ params }: Props) {
           <p className="text-sm text-muted-foreground">{t("noMatches")}</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {(matches ?? []).map((match) => {
-              const counts = totalsByMatch.get(match.id) ?? {};
-              const metrics = playerMetrics(counts);
-              const opponent =
-                opponentLabel({
-                  squadName: match.opponent_squads?.name,
-                  lineupName: match.opponent_lineups?.name,
-                  name: match.opponent_name,
-                }) ?? t("opponent");
+            {matchRows.map(({ match, metrics, opponent }) => {
 
               return (
                 <li

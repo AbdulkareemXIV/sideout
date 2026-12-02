@@ -54,6 +54,8 @@ export type DashboardData = {
     practices: number;
     matches: number;
     attendance: AttendanceSummary;
+    /** The academy's attendance month by month. */
+    trend: AttendancePoint[];
   };
   categories: { id: string; name: string }[];
   categoryChanges: CategoryChange[];
@@ -312,6 +314,7 @@ export async function loadDashboard(supabase: Client): Promise<DashboardData> {
       practices: practiceById.size,
       matches: finished.length,
       attendance: attendanceRate(attendance),
+      trend: attendanceTrend(attendance),
     },
     categories: (categoryRows ?? []).map((category) => ({
       id: category.id,
