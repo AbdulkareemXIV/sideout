@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { signedInUserId } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -24,15 +25,6 @@ export type SquadActionState = {
 };
 
 const FAILED: SquadActionState = { error: "failed", done: false };
-
-async function signedInUserId() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return user?.id ?? null;
-}
 
 export async function createSquad(
   locale: string,

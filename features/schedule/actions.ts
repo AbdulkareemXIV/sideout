@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { signedInUserId } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 import { riyadhInstant } from "./calendar";
@@ -38,15 +39,6 @@ function codeToError(code?: string): ScheduleActionState["error"] {
     default:
       return "failed";
   }
-}
-
-async function signedInUserId() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return user?.id ?? null;
 }
 
 function text(formData: FormData, name: string): string {

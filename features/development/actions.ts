@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
+import { signedInUserId } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 import {
@@ -27,15 +28,6 @@ const FAILED: DevelopmentActionState = { error: "failed", done: false };
 
 const codeToError = (code?: string) =>
   code === "42501" ? "forbidden" : "failed";
-
-async function signedInUserId() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  return user?.id ?? null;
-}
 
 function levels(formData: FormData): Record<string, string> {
   const entries: [string, string][] = [];
