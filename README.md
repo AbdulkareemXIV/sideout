@@ -113,6 +113,33 @@ Anywhere:
 - `npm run db:types` — regenerate `lib/database.types.ts` after a migration.
 - `npx supabase status` — the local URLs, keys and Studio address.
 
+## Migrations and the hosted database
+
+`supabase/migrations/` is the only source of schema truth. CI applies it to a
+fresh local database, and the workflow `.github/workflows/migrations.yml` keeps
+the hosted project in step:
+
+- a pull request that touches `supabase/migrations/` prints the SQL that would
+  run on the hosted database (`supabase db push --dry-run`) in the job summary;
+  it never applies anything;
+- a merge to `main` pushes the migrations for real, one run at a time.
+
+It needs two repository secrets, `SUPABASE_ACCESS_TOKEN` (a personal access
+token from the Supabase dashboard) and `SUPABASE_DB_PASSWORD` (the hosted
+database password). The project ref defaults to the one in
+`.env.production.local`; set the `SUPABASE_PROJECT_ID` repository variable to
+override it.
+
+The first push is done by hand so the SQL is read once before it touches
+production:
+
+```
+npx supabase link --project-ref <ref>
+npx supabase db push
+```
+
+After that, merging to `main` applies anything new.
+
 ## Troubleshooting
 
 **Docker is not running.** Start Docker Desktop, wait for it to finish starting,
