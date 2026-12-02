@@ -76,7 +76,6 @@
     "empty": "لا توجد فرق بعد، لذا لا يوجد ما يُلخّص."
   },
   "Home": {
-    "signedInAs": "مسجّل الدخول باسم {name}",
     "signOut": "تسجيل الخروج"
   },
   "Roles": {
@@ -248,7 +247,6 @@
     "court": "الملعب",
     "slot": "الموقع {position}: {player}",
     "positionShort": "م{position}",
-    "emptySlot": "فارغ",
     "onCourt": "في الملعب",
     "roster": "القائمة",
     "emptyRoster": "لا يوجد لاعبون في هذا الفريق بعد. أضف لاعبين قبل بناء التشكيل.",
@@ -333,8 +331,6 @@
     "rotation": "الدوران",
     "kill": "إرسال قاتل",
     "ace": "إرسال مباشر",
-    "serveError": "خطأ إرسال",
-    "attackError": "خطأ هجوم",
     "dig": "دفاع",
     "reception": "استقبال",
     "setAssist": "تمريرة إعداد",

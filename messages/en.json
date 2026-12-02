@@ -76,7 +76,6 @@
     "empty": "No squads yet, so there is nothing to summarise."
   },
   "Home": {
-    "signedInAs": "Signed in as {name}",
     "signOut": "Sign out"
   },
   "Roles": {
@@ -248,7 +247,6 @@
     "court": "Court",
     "slot": "Position {position}: {player}",
     "positionShort": "P{position}",
-    "emptySlot": "Empty",
     "onCourt": "On court",
     "roster": "Roster",
     "emptyRoster": "No players in this squad yet. Add players before building a lineup.",
@@ -333,8 +331,6 @@
     "rotation": "Rotation",
     "kill": "Kill",
     "ace": "Ace",
-    "serveError": "Serve error",
-    "attackError": "Attack error",
     "dig": "Dig",
     "reception": "Reception",
     "setAssist": "Set assist",
