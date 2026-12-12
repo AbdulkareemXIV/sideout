@@ -119,10 +119,10 @@ come from `DEMO_*_PASSWORD` in `.env.local`; `.env.example` holds the defaults.
 
 | Username | Password | What it shows |
 | --- | --- | --- |
-| `director` | shared privately | The whole academy |
-| `omar.u16` | shared privately | A coach's view |
-| `layla.u18` | shared privately | That coaches cannot see each other's squads |
-| `noura.u16` | shared privately | The read-only player view |
+| `director` | Localdemo1234! | The whole academy |
+| `omar.u16` | Localdemo1234! | A coach's view |
+| `layla.u18` | Localdemo1234! | That coaches cannot see each other's squads |
+| `noura.u16` | Localdemo1234! | The read-only player view |
 
 The live site and its previews use different passwords, set in the hosting
 environment and never committed here. Ask whoever runs the deployment for them.
